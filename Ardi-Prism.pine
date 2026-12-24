@@ -1,0 +1,23 @@
+//@version=6
+indicator("Ardi / Prism — Candle States", shorttitle="AR Prism", overlay=true)
+
+period = input.int(14, "RSI length", minval=4, group="Prism")
+paint = input.bool(true, "Color candles", group="Prism")
+upTone = input.color(color.rgb(37, 155, 41), "Rise", group="Palette")
+downTone = input.color(color.rgb(223, 48, 48), "Fall", group="Palette")
+quietTone = input.color(color.rgb(69, 88, 158), "Pause", group="Palette")
+
+baseline = ta.sma(close, 200)
+gain = ta.rma(math.max(ta.change(close), 0), period)
+loss = ta.rma(-math.min(ta.change(close), 0), period)
+raw = loss == 0 ? 100 : gain == 0 ? 0 : 100 - 100 / (1 + gain / loss)
+pulse = raw - 50
+center = close > baseline ? 5 : -5
+rise = pulse > center + 2
+fall = pulse < center - 2
+quiet = not rise and not fall
+
+barcolor(paint ? (rise ? upTone : fall ? downTone : quietTone) : na)
+alertcondition(rise, title="Candle Turned Green", message="{{ticker}} candle color has turned GREEN on {{interval}}m tf.")
+alertcondition(fall, title="Candle Turned Red", message="{{ticker}} candle color has turned RED on {{interval}}m tf.")
+alertcondition(quiet, title="Candle Turned Gray", message="{{ticker}} candle color has turned GRAY on {{interval}}m tf.")
